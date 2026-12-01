@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AutoCaption Studio — Free AI Video Subtitle Generator (1-Hr Auto-Delete)</title>
+
+    <!-- iPad / iOS Progressive Web App (PWA) Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CaptionStudio">
+    <meta name="theme-color" content="#09090b">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%234f46e5'/><text x='50%' y='54%' font-family='sans-serif' font-weight='900' font-size='56' fill='white' text-anchor='middle' dominant-baseline='middle'>CC+</text></svg>">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        display: ['Montserrat', 'Inter', 'sans-serif'],
+                        hindi: ['"Noto Sans Devanagari"', 'Mukta', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter, Montserrat, Noto Sans Devanagari, Mukta -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@800;900&family=Mukta:wght@700;800&family=Noto+Sans+Devanagari:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 9999px;
+        }
+        input[type="range"] {
+            accent-color: #6366f1;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { border-color: rgba(99, 102, 241, 0.4); }
+            50% { border-color: rgba(99, 102, 241, 1); }
+        }
+        .drag-highlight {
+            animation: pulseGlow 1.5s infinite;
+            background-color: rgba(79, 70, 229, 0.12) !important;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Studio Header -->
+    <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 sm:px-6 py-3.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        AutoCaption Studio
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">100% Free & Local</span>
+                    </h1>
+                    <p class="text-xs text-zinc-400">MP3 & MP4 Auto-Subtitle Video Generator</p>
+                </div>
+            </div>
+
+            <!-- 1-Hour Auto-Delete Status Pill -->
+            <div class="flex items-center gap-2.5 bg-zinc-900 border border-zinc-800 px-3.5 py-2 rounded-xl text-xs">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                <span class="text-zinc-300">Auto-Delete: <strong class="text-amber-400">1 Hour (60m)</strong></span>
+                <span class="text-zinc-700">|</span>
+                <span id="vault-storage-badge" class="text-zinc-400 font-mono">0 MB used</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main 3-Column Studio Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- COLUMN 1: Media Input, Language & Style Controls (5 cols on lg) -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+
+            <!-- 1. Media Uploader & Demo -->
+            <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-[11px]">1</span>
+                        Upload MP3 Audio or MP4 Video
+                    </h2>
+                    <div class="flex items-center gap-1.5">
+                        <button id="demo-en-btn" type="button" class="text-[11px] font-semibold text-indigo-300 hover:text-white bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-500/30 px-2.5 py-1.5 rounded-lg transition active:scale-95">
+                            ⚡ English Demo
+                        </button>
+                        <button id="demo-hi-btn" type="button" class="text-[11px] font-semibold text-emerald-300 hover:text-white bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg transition active:scale-95">
+                            ⚡ हिंदी Demo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dropzone -->
+                <div id="media-dropzone" class="relative border-2 border-dashed border-zinc-700 hover:border-indigo-500 rounded-xl p-5 text-center transition-all cursor-pointer bg-zinc-950/50">
+                    <input type="file" id="media-file-input" accept="audio/*,video/*,.mp3,.mp4,.m4a,.mov,.wav" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    <div class="w-11 h-11 rounded-xl bg-zinc-800/90 border border-zinc-700 flex items-center justify-center mx-auto mb-2.5 text-indigo-400">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                    </div>
+                    <p id="uploaded-file-label" class="text-sm font-semibold text-white truncate">Tap to select MP3 or MP4 from iPad / PC</p>
+                    <p class="text-[11px] text-zinc-400 mt-1">MP3 auto-creates visual canvas • MP4 burns captions directly</p>
+                </div>
+
+                <!-- Language & AI Action Row -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                    <div>
+                        <label for="lang-select" class="block text-xs font-medium text-zinc-400 mb-1">Audio Language</label>
+                        <select id="lang-select" class="w-full bg-zinc-950 border border-zinc-700 text-white rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="auto">Auto-Detect Language</option>
+                            <option value="hindi">Hindi (हिंदी / Devanagari)</option>
+                            <option value="english">English / Hinglish</option>
+                            <option value="spanish">Spanish (Español)</option>
+                            <option value="french">French (Français)</option>
+                            <option value="german">German (Deutsch)</option>
+                            <option value="arabic">Arabic (العربية)</option>
+                            <option value="tamil">Tamil (தமிழ்)</option>
+                            <option value="telugu">Telugu (తెలుగు)</option>
+                            <option value="bengali">Bengali (বাংলা)</option>
+                            <option value="urdu">Urdu (اردو)</option>
+                            <option value="japanese">Japanese (日本語)</option>
+                            <option value="korean">Korean (한국어)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="words-per-screen" class="block text-xs font-medium text-zinc-400 mb-1">Words Per Screen</label>
+                        <select id="words-per-screen" class="w-full bg-zinc-950 border border-zinc-700 text-white rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="1">1 Word (Hyper Viral)</option>
+                            <option value="2">2 Words (Fast Shorts)</option>
+                            <option value="3" selected>3 Words (Reels Standard)</option>
+                            <option value="5">5 Words (Balanced)</option>
+                            <option value="8">8 Words (YouTube Wide)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Generate AI Captions Button -->
+                <button id="transcribe-btn" type="button" class="mt-4 w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                    </svg>
+                    Generate AI Subtitles
+                </button>
+
+                <!-- AI Progress Bar -->
+                <div id="ai-progress-box" class="hidden mt-3 bg-zinc-950 border border-zinc-800 rounded-xl p-3">
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span id="ai-status-text" class="text-indigo-400 font-medium">Loading Whisper AI...</span>
+                        <span id="ai-percent-text" class="font-mono text-zinc-300">0%</span>
+                    </div>
+                    <div class="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
+                        <div id="ai-progress-fill" class="bg-gradient-to-r from-indigo-500 to-emerald-400 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Subtitle Text Styles & Customization -->
+            <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-[11px]">2</span>
+                    Subtitle Text Style & Design
+                </h2>
+
+                <!-- 5 Preset Style Buttons -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4" id="style-presets">
+                    <button type="button" data-style="hormozi" class="style-preset-btn active-preset border-2 border-indigo-500 bg-zinc-950 p-2.5 rounded-xl text-left transition">
+                        <span class="block text-xs font-black tracking-wide text-yellow-400 uppercase">HORMOZI</span>
+                        <span class="block text-[10px] text-zinc-400 mt-0.5">Viral Reels Bold</span>
+                    </button>
+                    <button type="button" data-style="minimal" class="style-preset-btn border border-zinc-800 bg-zinc-950/70 hover:border-zinc-600 p-2.5 rounded-xl text-left transition">
+                        <span class="block text-xs font-semibold text-white bg-zinc-800 px-1.5 py-0.5 rounded w-fit">Minimal Box</span>
+                        <span class="block text-[10px] text-zinc-400 mt-0.5">Clean Dark Pill</span>
+                    </button>
+                    <button type="button" data-style="neon" class="style-preset-btn border border-zinc-800 bg-zinc-950/70 hover:border-zinc-600 p-2.5 rounded-xl text-left transition">
+                        <span class="block text-xs font-bold text-cyan-400 drop-shadow-[0_0_6px_rgba(34,211,238,0.8)]">NEON CYBER</span>
+                        <span class="block text-[10px] text-zinc-400 mt-0.5">Glowing Tech</span>
+                    </button>
+                    <button type="button" data-style="cinema" class="style-preset-btn border border-zinc-800 bg-zinc-950/70 hover:border-zinc-600 p-2.5 rounded-xl text-left transition">
+                        <span class="block text-xs font-medium text-amber-200">Classic Cinema</span>
+                        <span class="block text-[10px] text-zinc-400 mt-0.5">Movie Subtitles</span>
+                    </button>
+                    <button type="button" data-style="hindi" class="style-preset-btn col-span-2 sm:col-span-2 border border-zinc-800 bg-zinc-950/70 hover:border-zinc-600 p-2.5 rounded-xl text-left transition">
+                        <span class="block text-xs font-extrabold text-emerald-400 font-hindi">हिंदी बोल्ड (Devanagari Pro)</span>
+                        <span class="block text-[10px] text-zinc-400 mt-0.5">Optimized for Hindi & Regional Fonts</span>
+                    </button>
+                </div>
+
+                <!-- Sliders & Color Pickers -->
+                <div class="grid grid-cols-2 gap-3.5 text-xs">
+                    <div>
+                        <div class="flex justify-between text-zinc-400 mb-1">
+                            <span>Font Size</span>
+                            <span id="font-size-val" class="font-mono text-zinc-200">52px</span>
+                        </div>
+                        <input type="range" id="font-size-slider" min="28" max="96" value="52" class="w-full">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-zinc-400 mb-1">
+                            <span>Vertical Position</span>
+                            <span id="pos-y-val" class="font-mono text-zinc-200">75%</span>
+                        </div>
+                        <input type="range" id="pos-y-slider" min="15" max="90" value="75" class="w-full">
+                    </div>
+
+                    <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 px-3 py-2 rounded-xl">
+                        <label for="text-color-picker" class="text-zinc-300">Base Text</label>
+                        <input type="color" id="text-color-picker" value="#ffffff" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0">
+                    </div>
+
+                    <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 px-3 py-2 rounded-xl">
+                        <label for="highlight-color-picker" class="text-zinc-300">Active Word</label>
+                        <input type="color" id="highlight-color-picker" value="#facc15" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0">
+                    </div>
+                </div>
+
+                <!-- MP3 Background Theme & Custom Image (Shown for MP3 / Canvas mode) -->
+                <div class="mt-4 pt-3.5 border-t border-zinc-800/80">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-medium text-zinc-400">MP3 Audio Canvas Background</span>
+                        <label class="text-[11px] text-indigo-400 hover:text-indigo-300 cursor-pointer font-medium">
+                            + Custom Image
+                            <input type="file" id="bg-image-input" accept="image/*" class="hidden">
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2" id="bg-theme-buttons">
+                        <button type="button" data-bg="midnight" class="bg-theme-btn ring-2 ring-indigo-500 h-8 rounded-lg bg-gradient-to-br from-slate-900 via-indigo-950 to-zinc-950 text-[10px] font-medium text-white">Midnight</button>
+                        <button type="button" data-bg="sunset" class="bg-theme-btn h-8 rounded-lg bg-gradient-to-br from-rose-950 via-amber-900 to-zinc-950 text-[10px] font-medium text-white">Sunset</button>
+                        <button type="button" data-bg="emerald" class="bg-theme-btn h-8 rounded-lg bg-gradient-to-br from-emerald-950 via-teal-900 to-zinc-950 text-[10px] font-medium text-white">Emerald</button>
+                        <button type="button" data-bg="pureblack" class="bg-theme-btn h-8 rounded-lg bg-black border border-zinc-700 text-[10px] font-medium text-zinc-300">AMOLED</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Live Subtitle Text Editor -->
+            <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="flex items-center justify-between mb-2.5">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-[11px]">3</span>
+                        Edit Subtitles Before Export
+                    </h2>
+                    <button id="download-srt-only-btn" type="button" class="text-[11px] text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 rounded-lg transition">
+                        Save .SRT
+                    </button>
+                </div>
+                <div id="caption-editor-list" class="max-h-48 overflow-y-auto flex flex-col gap-2 pr-1 text-xs">
+                    <p class="text-zinc-500 text-center py-6">Upload media or click a Demo button to edit captions here.</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- COLUMN 2: Real-Time Canvas Preview & Aspect Ratio (4 cols on lg) -->
+        <div class="lg:col-span-4 flex flex-col gap-5">
+            <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col items-center">
+                <!-- Aspect Ratio Switcher -->
+                <div class="w-full flex items-center justify-between mb-4">
+                    <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Live Video Canvas</span>
+                    <div class="inline-flex bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+                        <button type="button" id="ratio-9-16-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">
+                            9:16 Reels
+                        </button>
+                        <button type="button" id="ratio-16-9-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition">
+                            16:9 YouTube
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Responsive Canvas Wrapper -->
+                <div id="canvas-stage" class="w-full bg-black rounded-2xl overflow-hidden border border-zinc-800 shadow-2xl flex items-center justify-center relative" style="min-height: 360px;">
+                    <canvas id="studio-canvas" class="max-w-full max-h-[520px] object-contain block"></canvas>
+                </div>
+
+                <!-- Playback Scrubber & Controls -->
+                <div class="w-full mt-4 bg-zinc-950 border border-zinc-800 rounded-xl p-3">
+                    <div class="flex items-center gap-3">
+                        <button id="play-pause-btn" type="button" class="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center transition shrink-0">
+                            <svg id="play-icon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            <svg id="pause-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        </button>
+                        <div class="flex-1">
+                            <input type="range" id="timeline-scrubber" min="0" max="100" step="0.1" value="0" class="w-full cursor-pointer">
+                            <div class="flex justify-between text-[11px] font-mono text-zinc-400 mt-1">
+                                <span id="current-time-display">00:00.0</span>
+                                <span id="total-time-display">00:10.0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Render & Export Captioned Video Button -->
+                <button id="export-video-btn" type="button" class="mt-4 w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    Render & Export Video
+                </button>
+
+                <!-- Export Progress Bar -->
+                <div id="export-progress-box" class="hidden w-full mt-3 bg-zinc-950 border border-emerald-500/30 rounded-xl p-3">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-emerald-400 font-semibold">Rendering Captioned Video...</span>
+                        <span id="export-percent" class="font-mono text-zinc-300">0%</span>
+                    </div>
+                    <div class="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
+                        <div id="export-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-150" style="width: 0%"></div>
+                    </div>
+                    <p class="text-[10px] text-zinc-400 mt-1.5">Recording real-time frames & audio track locally on your device.</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- COLUMN 3: 1-Hour Auto-Delete Video Export Vault (3 cols on lg) -->
+        <div class="lg:col-span-3 flex flex-col gap-5">
+            <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            Recent Exports
+                        </h2>
+                        <p class="text-[11px] text-zinc-500 mt-0.5">Auto-deletes in 60 mins</p>
+                    </div>
+                    <button id="purge-all-btn" type="button" class="hidden text-[11px] font-medium text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 px-2.5 py-1 rounded-lg transition">
+                        Purge All
+                    </button>
+                </div>
+
+                <!-- Exported Video List -->
+                <div id="export-vault-list" class="flex-1 flex flex-col gap-3 overflow-y-auto max-h-[640px] pr-1">
+                    <div id="vault-empty-state" class="flex-1 flex flex-col items-center justify-center text-center py-12 px-3 border border-dashed border-zinc-800 rounded-xl">
+                        <div class="w-11 h-11 rounded-full bg-zinc-800/80 flex items-center justify-center text-zinc-500 mb-2.5">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <p class="text-xs font-semibold text-zinc-300">No Rendered Videos Yet</p>
+                        <p class="text-[11px] text-zinc-500 mt-1">Exported videos stay here for 1 hour, then self-destruct to protect iPad storage.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Hidden Media Element for Video/Audio Playback -->
+    <video id="source-video-el" class="hidden" playsinline crossorigin="anonymous"></video>
+
+    <!-- Main ES Module Script -->
+    <script type="module">
+        import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.0';
+
+        env.allowLocalModels = false;
+        env.useBrowserCache = true;
+
+        // ==========================================
+        // CONSTANTS & 1-HOUR AUTO-DELETE CONFIG
+        // ==========================================
+        const DB_NAME = 'AutoCaptionStudioDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'exported_videos';
+        const ONE_HOUR_MS = 60 * 60 * 1000; // Strictly 60 Minutes (3,600,000 ms)
+
+        // ==========================================
+        // APPLICATION STATE
+        // ==========================================
+        const state = {
+            aspectRatio: '9:16', // '9:16' (720x1280) or '16:9' (1280x720)
+            mediaType: 'demo',   // 'demo' | 'audio' | 'video'
+            mediaFile: null,
+            mediaUrl: null,
+            duration: 10.0,
+            currentTime: 0,
+            isPlaying: false,
+            isExporting: false,
+            isTranscribing: false,
+
+            // Subtitle & Style Settings
+            presetStyle: 'hormozi', // 'hormozi' | 'minimal' | 'neon' | 'cinema' | 'hindi'
+            fontSize: 52,
+            posYPercent: 75,
+            textColor: '#ffffff',
+            highlightColor: '#facc15',
+            wordsPerScreen: 3,
+
+            // MP3 Canvas Background
+            bgTheme: 'midnight',
+            customBgImage: null,
+
+            // Word-level & Segment Captions
+            wordChunks: [],      // [{ timestamp: [start, end], text: 'word' }]
+            groupedScreens: [],  // [{ start, end, words: [{start, end, text}] }]
+            activeObjectUrls: new Map()
+        };
+
+        let whisperPipeline = null;
+        let animationFrameId = null;
+        let demoClockStart = 0;
+
+        // ==========================================
+        // DOM REFERENCES
+        // ==========================================
+        const canvas = document.getElementById('studio-canvas');
+        const ctx = canvas.getContext('2d');
+        const videoEl = document.getElementById('source-video-el');
+        const scrubber = document.getElementById('timeline-scrubber');
+        const currentTimeEl = document.getElementById('current-time-display');
+        const totalTimeEl = document.getElementById('total-time-display');
+        const playIcon = document.getElementById('play-icon');
+        const pauseIcon = document.getElementById('pause-icon');
+
+        // ==========================================
+        // 1. TOAST NOTIFICATION HELPER
+        // ==========================================
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const styles = {
+                info: 'bg-zinc-900 border-indigo-500 text-zinc-100',
+                success: 'bg-zinc-900 border-emerald-500 text-emerald-300',
+                warning: 'bg-zinc-900 border-amber-500 text-amber-300',
+                error: 'bg-zinc-900 border-rose-500 text-rose-300'
+            };
+            el.className = `pointer-events-auto border-l-4 ${styles[type] || styles.info} px-4 py-3 rounded-xl shadow-2xl text-xs font-medium transition-all duration-300`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        // ==========================================
+        // 2. INDEXEDDB & 1-HOUR AUTO-DELETE VAULT
+        // ==========================================
+        function openVaultDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function saveVideoToVault(filename, blob, aspectRatio) {
+            const db = await openVaultDB();
+            const now = Date.now();
+            const record = {
+                id: 'vid_' + now + '_' + Math.random().toString(36).slice(2, 6),
+                filename,
+                blob,
+                sizeBytes: blob.size,
+                aspectRatio,
+                createdAt: now,
+                expiresAt: now + ONE_HOUR_MS // Exact 60-minute expiry
+            };
+
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put(record);
+                tx.oncomplete = () => resolve(record);
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function getAllVaultVideos() {
+            const db = await openVaultDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function deleteVaultVideo(id) {
+            if (state.activeObjectUrls.has(id)) {
+                URL.revokeObjectURL(state.activeObjectUrls.get(id));
+                state.activeObjectUrls.delete(id);
+            }
+            const db = await openVaultDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).delete(id);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        // Purge expired videos (> 60 minutes)
+        async function purgeExpiredVideos() {
+            try {
+                const videos = await getAllVaultVideos();
+                const now = Date.now();
+                let removed = 0;
+
+                for (const vid of videos) {
+                    if (now >= vid.expiresAt) {
+                        await deleteVaultVideo(vid.id);
+                        removed++;
+                    }
+                }
+
+                if (removed > 0) {
+                    showToast(`Auto-Cleanup: ${removed} video(s) older than 1 hour wiped from storage.`, 'warning');
+                    await renderExportVault();
+                }
+            } catch (err) {
+                console.error('Vault purge failed:', err);
+            }
+        }
+
+        function formatMinuteCountdown(ms) {
+            if (ms <= 0) return 'Expiring...';
+            const totalSec = Math.floor(ms / 1000);
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return `${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+        }
+
+        function formatMB(bytes) {
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        async function renderExportVault() {
+            const listEl = document.getElementById('export-vault-list');
+            const emptyEl = document.getElementById('vault-empty-state');
+            const purgeAllBtn = document.getElementById('purge-all-btn');
+            const storageBadge = document.getElementById('vault-storage-badge');
+
+            const videos = await getAllVaultVideos();
+            videos.sort((a, b) => b.createdAt - a.createdAt);
+
+            const totalBytes = videos.reduce((sum, v) => sum + v.sizeBytes, 0);
+            storageBadge.textContent = `${formatMB(totalBytes)} used`;
+
+            if (videos.length === 0) {
+                listEl.innerHTML = '';
+                listEl.appendChild(emptyEl);
+                emptyEl.classList.remove('hidden');
+                purgeAllBtn.classList.add('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            purgeAllBtn.classList.remove('hidden');
+            listEl.innerHTML = '';
+
+            const now = Date.now();
+
+            videos.forEach(vid => {
+                if (!state.activeObjectUrls.has(vid.id)) {
+                    state.activeObjectUrls.set(vid.id, URL.createObjectURL(vid.blob));
+                }
+                const url = state.activeObjectUrls.get(vid.id);
+                const remaining = vid.expiresAt - now;
+
+                const card = document.createElement('div');
+                card.className = 'bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex flex-col gap-2.5';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-semibold text-white truncate" title="${vid.filename}">${vid.filename}</p>
+                            <div class="flex items-center gap-2 mt-1 text-[11px]">
+                                <span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">${vid.aspectRatio}</span>
+                                <span class="text-zinc-400">${formatMB(vid.sizeBytes)}</span>
+                            </div>
+                        </div>
+                        <button class="del-vid-btn p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition" title="Delete Now">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 rounded-lg">
+                        <span class="text-amber-300">Auto-delete in:</span>
+                        <span class="font-mono font-bold text-amber-400" data-vid-expires="${vid.expiresAt}">${formatMinuteCountdown(remaining)}</span>
+                    </div>
+                    <a href="${url}" download="${vid.filename}" class="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold text-center transition">
+                        Download Video
+                    </a>
+                `;
+
+                card.querySelector('.del-vid-btn').addEventListener('click', async () => {
+                    await deleteVaultVideo(vid.id);
+                    showToast('Video deleted immediately.', 'info');
+                    renderExportVault();
+                });
+
+                listEl.appendChild(card);
+            });
+        }
+
+        // Live 1-second timer update + 15-second strict purge check
+        setInterval(() => {
+            const now = Date.now();
+            let expiredFound = false;
+            document.querySelectorAll('[data-vid-expires]').forEach(el => {
+                const exp = Number(el.getAttribute('data-vid-expires'));
+                const diff = exp - now;
+                if (diff <= 0) {
+                    expiredFound = true;
+                } else {
+                    el.textContent = formatMinuteCountdown(diff);
+                }
+            });
+            if (expiredFound) purgeExpiredVideos();
+        }, 1000);
+
+        setInterval(purgeExpiredVideos, 15000);
+
+        // ==========================================
+        // 3. CANVAS DIMENSIONS & ASPECT RATIO SETUP
+        // ==========================================
+        function updateCanvasDimensions() {
+            if (state.aspectRatio === '9:16') {
+                canvas.width = 720;
+                canvas.height = 1280;
+            } else {
+                canvas.width = 1280;
+                canvas.height = 720;
+            }
+            renderCanvasFrame(state.currentTime);
+        }
+
+        // ==========================================
+        // 4. CAPTION GROUPING & LIVE EDITOR
+        // ==========================================
+        function rebuildCaptionScreens() {
+            const perScreen = state.wordsPerScreen;
+            const words = state.wordChunks;
+            const screens = [];
+
+            for (let i = 0; i < words.length; i += perScreen) {
+                const slice = words.slice(i, i + perScreen);
+                if (slice.length === 0) continue;
+                screens.push({
+                    start: slice[0].timestamp[0] ?? 0,
+                    end: slice[slice.length - 1].timestamp[1] ?? ((slice[0].timestamp[0] ?? 0) + 1.5),
+                    words: slice.map(w => ({
+                        start: w.timestamp[0] ?? 0,
+                        end: w.timestamp[1] ?? 1,
+                        text: w.text.trim()
+                    }))
+                });
+            }
+
+            state.groupedScreens = screens;
+            renderCaptionEditorUI();
+            renderCanvasFrame(state.currentTime);
+        }
+
+        function renderCaptionEditorUI() {
+            const list = document.getElementById('caption-editor-list');
+            if (state.groupedScreens.length === 0) {
+                list.innerHTML = '<p class="text-zinc-500 text-center py-6">Upload media or click a Demo button to edit captions here.</p>';
+                return;
+            }
+
+            list.innerHTML = '';
+            state.groupedScreens.forEach((screen, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2 bg-zinc-950 border border-zinc-800 p-2 rounded-xl';
+                const joinedText = screen.words.map(w => w.text).join(' ');
+
+                row.innerHTML = `
+                    <span class="text-[10px] font-mono text-zinc-500 shrink-0">${screen.start.toFixed(1)}s</span>
+                    <input type="text" value="${joinedText.replace(/"/g, '&quot;')}" class="flex-1 bg-transparent text-zinc-100 text-xs focus:outline-none focus:text-indigo-300 font-hindi">
+                `;
+
+                const input = row.querySelector('input');
+                input.addEventListener('input', (e) => {
+                    const newTokens = e.target.value.trim().split(/\s+/).filter(Boolean);
+                    if (newTokens.length === 0) return;
+                    const dur = Math.max(0.2, screen.end - screen.start);
+                    const step = dur / newTokens.length;
+                    screen.words = newTokens.map((tok, i) => ({
+                        start: screen.start + i * step,
+                        end: screen.start + (i + 1) * step,
+                        text: tok
+                    }));
+                    renderCanvasFrame(state.currentTime);
+                });
+
+                list.appendChild(row);
+            });
+        }
+
+        // ==========================================
+        // 5. CANVAS RENDERING ENGINE (VIDEO/BG + SUBTITLES)
+        // ==========================================
+        function drawBackgroundLayer(timeSec) {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // If MP4 video is loaded and ready
+            if (state.mediaType === 'video' && videoEl.readyState >= 2) {
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(0, 0, w, h);
+
+                const vw = videoEl.videoWidth;
+                const vh = videoEl.videoHeight;
+                const canvasRatio = w / h;
+                const videoRatio = vw / vh;
+
+                let drawW, drawH, offsetX, offsetY;
+                // Smart cover/fill scaling
+                if (videoRatio > canvasRatio) {
+                    drawH = h;
+                    drawW = h * videoRatio;
+                    offsetX = (w - drawW) / 2;
+                    offsetY = 0;
+                } else {
+                    drawW = w;
+                    drawH = w / videoRatio;
+                    offsetX = 0;
+                    offsetY = (h - drawH) / 2;
+                }
+                ctx.drawImage(videoEl, offsetX, offsetY, drawW, drawH);
+                return;
+            }
+
+            // If Custom Background Image uploaded for MP3
+            if (state.customBgImage) {
+                const img = state.customBgImage;
+                const canvasRatio = w / h;
+                const imgRatio = img.width / img.height;
+                let drawW, drawH, offsetX, offsetY;
+                if (imgRatio > canvasRatio) {
+                    drawH = h;
+                    drawW = h * imgRatio;
+                    offsetX = (w - drawW) / 2;
+                    offsetY = 0;
+                } else {
+                    drawW = w;
+                    drawH = w / imgRatio;
+                    offsetX = 0;
+                    offsetY = (h - drawH) / 2;
+                }
+                ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+                ctx.fillRect(0, 0, w, h);
+                return;
+            }
+
+            // Procedural Animated Gradient Background for MP3 / Demo
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            if (state.bgTheme === 'sunset') {
+                grad.addColorStop(0, '#4c0519');
+                grad.addColorStop(0.5, '#78350f');
+                grad.addColorStop(1, '#09090b');
+            } else if (state.bgTheme === 'emerald') {
+                grad.addColorStop(0, '#022c22');
+                grad.addColorStop(0.5, '#115e59');
+                grad.addColorStop(1, '#09090b');
+            } else if (state.bgTheme === 'pureblack') {
+                grad.addColorStop(0, '#000000');
+                grad.addColorStop(1, '#09090b');
+            } else {
+                // Midnight default
+                grad.addColorStop(0, '#0f172a');
+                grad.addColorStop(0.5, '#1e1b4b');
+                grad.addColorStop(1, '#09090b');
+            }
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Subtle audio-reactive visualizer bars at bottom for MP3 mode
+            const barCount = 24;
+            const barWidth = (w * 0.5) / barCount;
+            const startX = (w - barCount * barWidth) / 2;
+            const baseY = h * 0.92;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+            for (let i = 0; i < barCount; i++) {
+                const wave = Math.abs(Math.sin(timeSec * 5 + i * 0.6)) * 34 + 6;
+                ctx.fillRect(startX + i * barWidth + 2, baseY - wave, barWidth - 4, wave);
+            }
+        }
+
+        function drawStyledSubtitles(timeSec) {
+            const activeScreen = state.groupedScreens.find(s => timeSec >= s.start && timeSec <= s.end + 0.15);
+            if (!activeScreen || !activeScreen.words.length) return;
+
+            const w = canvas.width;
+            const h = canvas.height;
+            const yPos = (state.posYPercent / 100) * h;
+            const style = state.presetStyle;
+            const scaleFactor = state.aspectRatio === '16:9' ? 1.15 : 1.0;
+            const fontSize = Math.round(state.fontSize * scaleFactor);
+
+            // Font family selection
+            let fontStack = `900 ${fontSize}px "Montserrat", "Noto Sans Devanagari", sans-serif`;
+            if (style === 'minimal') fontStack = `700 ${Math.round(fontSize * 0.85)}px "Inter", "Noto Sans Devanagari", sans-serif`;
+            if (style === 'neon') fontStack = `800 ${fontSize}px "Montserrat", "Noto Sans Devanagari", sans-serif`;
+            if (style === 'cinema') fontStack = `600 ${Math.round(fontSize * 0.85)}px "Inter", "Noto Sans Devanagari", sans-serif`;
+            if (style === 'hindi') fontStack = `800 ${Math.round(fontSize * 1.05)}px "Noto Sans Devanagari", "Mukta", sans-serif`;
+
+            ctx.save();
+            ctx.font = fontStack;
+            ctx.textBaseline = 'middle';
+
+            // Prepare words (uppercase for Hormozi/Neon English)
+            const displayWords = activeScreen.words.map(wordObj => {
+                const raw = wordObj.text;
+                const formatted = (style === 'hormozi' || style === 'neon') ? raw.toUpperCase() : raw;
+                const isActive = timeSec >= wordObj.start && timeSec <= wordObj.end + 0.1;
+                return { text: formatted, isActive };
+            });
+
+            // Word-wrap into lines that fit within 86% of canvas width
+            const maxLineWidth = w * 0.86;
+            const spaceWidth = ctx.measureText(' ').width * 1.25;
+            const lines = [];
+            let currentLine = [];
+            let currentWidth = 0;
+
+            displayWords.forEach(item => {
+                const wordWidth = ctx.measureText(item.text).width;
+                if (currentLine.length > 0 && currentWidth + spaceWidth + wordWidth > maxLineWidth) {
+                    lines.push({ items: currentLine, totalWidth: currentWidth });
+                    currentLine = [item];
+                    currentWidth = wordWidth;
+                } else {
+                    currentWidth += (currentLine.length > 0 ? spaceWidth : 0) + wordWidth;
+                    currentLine.push(item);
+                }
+            });
+            if (currentLine.length > 0) {
+                lines.push({ items: currentLine, totalWidth: currentWidth });
+            }
+
+            const lineHeight = fontSize * 1.28;
+            const totalBlockHeight = lines.length * lineHeight;
+            let startY = yPos - totalBlockHeight / 2 + lineHeight / 2;
+
+            // Draw Minimal Pill Box behind text if Minimal style is chosen
+            if (style === 'minimal') {
+                const widest = Math.max(...lines.map(l => l.totalWidth));
+                const padX = 28;
+                const padY = 16;
+                const boxW = widest + padX * 2;
+                const boxH = totalBlockHeight + padY * 2;
+                const boxX = (w - boxW) / 2;
+                const boxY = yPos - boxH / 2;
+
+                ctx.fillStyle = 'rgba(9, 9, 11, 0.78)';
+                ctx.beginPath();
+                ctx.roundRect(boxX, boxY, boxW, boxH, 18);
+                ctx.fill();
+            }
+
+            // Render each word with style-specific effects
+            lines.forEach((line, lineIdx) => {
+                let cursorX = (w - line.totalWidth) / 2;
+                const lineY = startY + lineIdx * lineHeight;
+
+                line.items.forEach(wordItem => {
+                    const wordW = ctx.measureText(wordItem.text).width;
+
+                    if (style === 'hormozi' || style === 'hindi') {
+                        // Heavy black outline + drop shadow
+                        ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+                        ctx.shadowBlur = 12;
+                        ctx.shadowOffsetX = 0;
+                        ctx.shadowOffsetY = 6;
+                        ctx.lineJoin = 'round';
+                        ctx.lineWidth = Math.max(6, Math.round(fontSize * 0.16));
+                        ctx.strokeStyle = '#000000';
+                        ctx.strokeText(wordItem.text, cursorX, lineY);
+
+                        ctx.shadowColor = 'transparent';
+                        ctx.fillStyle = wordItem.isActive ? state.highlightColor : state.textColor;
+                        ctx.fillText(wordItem.text, cursorX, lineY);
+                    } else if (style === 'neon') {
+                        ctx.shadowColor = wordItem.isActive ? state.highlightColor : '#22d3ee';
+                        ctx.shadowBlur = 22;
+                        ctx.fillStyle = wordItem.isActive ? state.highlightColor : '#ecfeff';
+                        ctx.fillText(wordItem.text, cursorX, lineY);
+                        ctx.shadowBlur = 0;
+                    } else if (style === 'cinema') {
+                        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+                        ctx.shadowBlur = 6;
+                        ctx.shadowOffsetY = 3;
+                        ctx.fillStyle = wordItem.isActive ? state.highlightColor : '#fef08a';
+                        ctx.fillText(wordItem.text, cursorX, lineY);
+                    } else {
+                        // Minimal
+                        ctx.fillStyle = wordItem.isActive ? state.highlightColor : state.textColor;
+                        ctx.fillText(wordItem.text, cursorX, lineY);
+                    }
+
+                    cursorX += wordW + spaceWidth;
+                });
+            });
+
+            ctx.restore();
+        }
+
+        function renderCanvasFrame(timeSec) {
+            drawBackgroundLayer(timeSec);
+            drawStyledSubtitles(timeSec);
+        }
+
+        // ==========================================
+        // 6. PLAYBACK LOOP & SCRUBBING
+        // ==========================================
+        function startPlayback() {
+            if (state.isPlaying) return;
+            state.isPlaying = true;
+            playIcon.classList.add('hidden');
+            pauseIcon.classList.remove('hidden');
+
+            if (state.mediaType === 'video' || state.mediaType === 'audio') {
+                videoEl.play();
+            } else {
+                demoClockStart = performance.now() - state.currentTime * 1000;
+            }
+
+            function tick(now) {
+                if (!state.isPlaying) return;
+
+                if (state.mediaType === 'video' || state.mediaType === 'audio') {
+                    state.currentTime = videoEl.currentTime;
+                    if (videoEl.ended) {
+                        stopPlayback();
+                        state.currentTime = 0;
+                        videoEl.currentTime = 0;
+                    }
+                } else {
+                    state.currentTime = (now - demoClockStart) / 1000;
+                    if (state.currentTime >= state.duration) {
+                        stopPlayback();
+                        state.currentTime = 0;
+                    }
+                }
+
+                updateTimeReadout();
+                renderCanvasFrame(state.currentTime);
+                animationFrameId = requestAnimationFrame(tick);
+            }
+
+            animationFrameId = requestAnimationFrame(tick);
+        }
+
+        function stopPlayback() {
+            state.isPlaying = false;
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            if (!videoEl.paused) videoEl.pause();
+        }
+
+        function updateTimeReadout() {
+            const pct = state.duration > 0 ? (state.currentTime / state.duration) * 100 : 0;
+            scrubber.value = pct;
+            currentTimeEl.textContent = formatTimeSec(state.currentTime);
+            totalTimeEl.textContent = formatTimeSec(state.duration);
+        }
+
+        function formatTimeSec(sec) {
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            const tenth = Math.floor((sec % 1) * 10);
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${tenth}`;
+        }
+
+        // ==========================================
+        // 7. WHISPER AI TRANSCRIPTION (MP3 & MP4)
+        // ==========================================
+        async function extract16kHzAudio(file) {
+            const buffer = await file.arrayBuffer();
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            const decoded = await audioCtx.decodeAudioData(buffer);
+            const floatData = new Float32Array(decoded.getChannelData(0));
+            if (audioCtx.state !== 'closed') await audioCtx.close();
+            return floatData;
+        }
+
+        async function runWhisperTranscription() {
+            if (!state.mediaFile) {
+                showToast('Please upload an MP3 or MP4 file first (or use Demo).', 'warning');
+                return;
+            }
+            if (state.isTranscribing) return;
+
+            state.isTranscribing = true;
+            const progressBox = document.getElementById('ai-progress-box');
+            const statusText = document.getElementById('ai-status-text');
+            const percentText = document.getElementById('ai-percent-text');
+            const progressFill = document.getElementById('ai-progress-fill');
+
+            progressBox.classList.remove('hidden');
+
+            const setProgress = (label, pct) => {
+                statusText.textContent = label;
+                percentText.textContent = `${pct}%`;
+                progressFill.style.width = `${pct}%`;
+            };
+
+            try {
+                if (!whisperPipeline) {
+                    setProgress('Downloading Whisper AI (1st time only)...', 10);
+                    whisperPipeline = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+                        progress_callback: (d) => {
+                            if (d.status === 'progress' && d.progress) {
+                                const p = Math.round(d.progress);
+                                setProgress(`Caching AI Model: ${p}%`, p);
+                            }
+                        }
+                    });
+                }
+
+                setProgress('Extracting audio track...', 50);
+                let audioData = await extract16kHzAudio(state.mediaFile);
+
+                setProgress('Transcribing speech & word timestamps...', 75);
+                const selectedLang = document.getElementById('lang-select').value;
+                const opts = {
+                    chunk_length_s: 30,
+                    stride_length_s: 5,
+                    return_timestamps: 'word'
+                };
+                if (selectedLang !== 'auto') {
+                    opts.language = selectedLang;
+                    opts.task = 'transcribe';
+                }
+
+                const result = await whisperPipeline(audioData, opts);
+                audioData = null; // Flush audio PCM from RAM
+
+                const chunks = result.chunks || [];
+                if (chunks.length === 0) {
+                    throw new Error('No clear speech detected in this media.');
+                }
+
+                state.wordChunks = chunks;
+                rebuildCaptionScreens();
+
+                setProgress('Subtitles Ready!', 100);
+                showToast('AI Subtitles generated! Preview or Export your video.', 'success');
+                setTimeout(() => progressBox.classList.add('hidden'), 2000);
+            } catch (err) {
+                console.error(err);
+                showToast(`AI Error: ${err.message || 'Could not transcribe media'}`, 'error');
+                progressBox.classList.add('hidden');
+            } finally {
+                state.isTranscribing = false;
+            }
+        }
+
+        // ==========================================
+        // 8. REAL-TIME VIDEO RENDERER & EXPORTER
+        // ==========================================
+        async function exportCaptionedVideo() {
+            if (state.isExporting) return;
+            if (state.groupedScreens.length === 0) {
+                showToast('Generate or load subtitles before exporting video.', 'warning');
+                return;
+            }
+
+            stopPlayback();
+            state.isExporting = true;
+
+            const exportBtn = document.getElementById('export-video-btn');
+            const progressBox = document.getElementById('export-progress-box');
+            const exportPercent = document.getElementById('export-percent');
+            const exportBar = document.getElementById('export-bar');
+
+            exportBtn.disabled = true;
+            progressBox.classList.remove('hidden');
+
+            try {
+                // Capture 30fps stream from Canvas
+                const canvasStream = canvas.captureStream(30);
+                let combinedStream = canvasStream;
+                let audioCtx = null;
+
+                // Attach audio track if real MP3/MP4 file is loaded
+                if (state.mediaType === 'video' || state.mediaType === 'audio') {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const sourceNode = audioCtx.createMediaElementSource(videoEl);
+                    const destNode = audioCtx.createMediaStreamDestination();
+                    sourceNode.connect(destNode);
+                    sourceNode.connect(audioCtx.destination);
+                    const audioTracks = destNode.stream.getAudioTracks();
+                    if (audioTracks.length > 0) {
+                        combinedStream = new MediaStream([
+                            ...canvasStream.getVideoTracks(),
+                            ...audioTracks
+                        ]);
+                    }
+                }
+
+                // Select best supported browser video codec (MP4 for Safari/iPad, WebM fallback for Chrome)
+                const mimeCandidates = [
+                    'video/mp4;codecs=avc1,mp4a.40.2',
+                    'video/mp4',
+                    'video/webm;codecs=vp9,opus',
+                    'video/webm'
+                ];
+                const chosenMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+                const fileExt = chosenMime.includes('mp4') ? 'mp4' : 'webm';
+
+                const recorder = new MediaRecorder(combinedStream, chosenMime ? { mimeType: chosenMime, videoBitsPerSecond: 4000000 } : {});
+                const recordedChunks = [];
+
+                recorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+                };
+
+                const recordingFinished = new Promise(resolve => {
+                    recorder.onstop = () => resolve();
+                });
+
+                // Reset playback to 0 and begin recording
+                state.currentTime = 0;
+                recorder.start(250);
+
+                if (state.mediaType === 'video' || state.mediaType === 'audio') {
+                    videoEl.currentTime = 0;
+                    await videoEl.play();
+
+                    await new Promise(resolve => {
+                        function renderStep() {
+                            const t = videoEl.currentTime;
+                            state.currentTime = t;
+                            renderCanvasFrame(t);
+                            const pct = Math.min(99, Math.round((t / state.duration) * 100));
+                            exportPercent.textContent = `${pct}%`;
+                            exportBar.style.width = `${pct}%`;
+
+                            if (videoEl.ended || t >= state.duration) {
+                                resolve();
+                            } else {
+                                requestAnimationFrame(renderStep);
+                            }
+                        }
+                        requestAnimationFrame(renderStep);
+                    });
+                } else {
+                    // Demo mode timed render
+                    const startPerf = performance.now();
+                    await new Promise(resolve => {
+                        function demoRenderStep(now) {
+                            const t = (now - startPerf) / 1000;
+                            state.currentTime = t;
+                            renderCanvasFrame(t);
+                            const pct = Math.min(99, Math.round((t / state.duration) * 100));
+                            exportPercent.textContent = `${pct}%`;
+                            exportBar.style.width = `${pct}%`;
+
+                            if (t >= state.duration) {
+                                resolve();
+                            } else {
+                                requestAnimationFrame(demoRenderStep);
+                            }
+                        }
+                        requestAnimationFrame(demoRenderStep);
+                    });
+                }
+
+                recorder.stop();
+                await recordingFinished;
+                if (audioCtx && audioCtx.state !== 'closed') await audioCtx.close();
+
+                const finalBlob = new Blob(recordedChunks, { type: chosenMime || `video/${fileExt}` });
+                const baseName = state.mediaFile ? state.mediaFile.name.replace(/\.[^/.]+$/, '') : 'captioned_demo';
+                const ratioTag = state.aspectRatio === '9:16' ? '9x16' : '16x9';
+                const finalFilename = `${baseName}_${ratioTag}.${fileExt}`;
+
+                // Save to 1-Hour Auto-Delete Vault
+                await saveVideoToVault(finalFilename, finalBlob, state.aspectRatio);
+                await renderExportVault();
+
+                exportPercent.textContent = '100%';
+                exportBar.style.width = '100%';
+                showToast(`Video exported! Saved in Vault (auto-deletes in 1 hour).`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`Export error: ${err.message}`, 'error');
+            } finally {
+                state.isExporting = false;
+                exportBtn.disabled = false;
+                setTimeout(() => progressBox.classList.add('hidden'), 2000);
+            }
+        }
+
+        // ==========================================
+        // 9. FILE UPLOAD & DEMO TRACKS HANDLERS
+        // ==========================================
+        function handleMediaSelection(file) {
+            stopPlayback();
+            if (state.mediaUrl) URL.revokeObjectURL(state.mediaUrl);
+
+            state.mediaFile = file;
+            state.mediaUrl = URL.createObjectURL(file);
+            const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv)$/i.test(file.name);
+            state.mediaType = isVideo ? 'video' : 'audio';
+
+            document.getElementById('uploaded-file-label').textContent = `${isVideo ? '🎬' : '🎵'} ${file.name}`;
+
+            videoEl.src = state.mediaUrl;
+            videoEl.onloadedmetadata = () => {
+                state.duration = videoEl.duration || 10;
+                state.currentTime = 0;
+                updateTimeReadout();
+                renderCanvasFrame(0);
+                showToast(`${isVideo ? 'Video' : 'Audio'} loaded! Click "Generate AI Subtitles".`, 'info');
+            };
+        }
+
+        function loadDemoPreset(lang) {
+            stopPlayback();
+            state.mediaType = 'demo';
+            state.mediaFile = null;
+            state.duration = 9.0;
+            state.currentTime = 0;
+
+            if (lang === 'hi') {
+                document.getElementById('uploaded-file-label').textContent = '⚡ हिंदी Demo Loaded (9.0s)';
+                selectStylePreset('hindi');
+                state.wordChunks = [
+                    { timestamp: [0.0, 0.7], text: 'नमस्ते' },
+                    { timestamp: [0.7, 1.4], text: 'दोस्तों!' },
+                    { timestamp: [1.5, 2.2], text: 'अब' },
+                    { timestamp: [2.2, 2.9], text: 'अपने' },
+                    { timestamp: [2.9, 3.6], text: 'वीडियो' },
+                    { timestamp: [3.6, 4.3], text: 'में' },
+                    { timestamp: [4.5, 5.3], text: 'फ्री' },
+                    { timestamp: [5.3, 6.2], text: 'हिंदी' },
+                    { timestamp: [6.2, 7.1], text: 'सबटाइटल्स' },
+                    { timestamp: [7.1, 8.0], text: 'लगाएं' },
+                    { timestamp: [8.0, 9.0], text: 'आसानी से!' }
+                ];
+            } else {
+                document.getElementById('uploaded-file-label').textContent = '⚡ English Viral Demo Loaded (9.0s)';
+                selectStylePreset('hormozi');
+                state.wordChunks = [
+                    { timestamp: [0.0, 0.7], text: 'Create' },
+                    { timestamp: [0.7, 1.4], text: 'viral' },
+                    { timestamp: [1.4, 2.2], text: 'captions' },
+                    { timestamp: [2.4, 3.1], text: 'directly' },
+                    { timestamp: [3.1, 3.8], text: 'on' },
+                    { timestamp: [3.8, 4.5], text: 'your' },
+                    { timestamp: [4.5, 5.3], text: 'iPad!' },
+                    { timestamp: [5.5, 6.3], text: 'Auto-deletes' },
+                    { timestamp: [6.3, 7.1], text: 'in' },
+                    { timestamp: [7.1, 8.0], text: 'one' },
+                    { timestamp: [8.0, 9.0], text: 'hour.' }
+                ];
+            }
+
+            rebuildCaptionScreens();
+            updateTimeReadout();
+            showToast('Demo loaded! Press Play or Render & Export Video.', 'success');
+        }
+
+        function selectStylePreset(styleKey) {
+            state.presetStyle = styleKey;
+            document.querySelectorAll('.style-preset-btn').forEach(btn => {
+                const isMatch = btn.getAttribute('data-style') === styleKey;
+                btn.classList.toggle('border-2', isMatch);
+                btn.classList.toggle('border-indigo-500', isMatch);
+                btn.classList.toggle('border-zinc-800', !isMatch);
+            });
+            renderCanvasFrame(state.currentTime);
+        }
+
+        // ==========================================
+        // 10. UI EVENT LISTENERS & INITIALIZATION
+        // ==========================================
+        document.getElementById('media-file-input').addEventListener('change', (e) => {
+            if (e.target.files?.[0]) handleMediaSelection(e.target.files[0]);
+        });
+
+        const dropzone = document.getElementById('media-dropzone');
+        ['dragenter', 'dragover'].forEach(evt => {
+            dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('drag-highlight'); });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+            dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove('drag-highlight'); });
+        });
+        dropzone.addEventListener('drop', (e) => {
+            if (e.dataTransfer.files?.[0]) handleMediaSelection(e.dataTransfer.files[0]);
+        });
+
+        document.getElementById('demo-en-btn').addEventListener('click', () => loadDemoPreset('en'));
+        document.getElementById('demo-hi-btn').addEventListener('click', () => loadDemoPreset('hi'));
+        document.getElementById('transcribe-btn').addEventListener('click', runWhisperTranscription);
+        document.getElementById('export-video-btn').addEventListener('click', exportCaptionedVideo);
+
+        // Aspect Ratio Toggles
+        const ratio916Btn = document.getElementById('ratio-9-16-btn');
+        const ratio169Btn = document.getElementById('ratio-16-9-btn');
+
+        ratio916Btn.addEventListener('click', () => {
+            state.aspectRatio = '9:16';
+            ratio916Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+            ratio169Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition';
+            updateCanvasDimensions();
+        });
+
+        ratio169Btn.addEventListener('click', () => {
+            state.aspectRatio = '16:9';
+            ratio169Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+            ratio916Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition';
+            updateCanvasDimensions();
+        });
+
+        // Style Presets
+        document.querySelectorAll('.style-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => selectStylePreset(btn.getAttribute('data-style')));
+        });
+
+        // Sliders & Pickers
+        document.getElementById('words-per-screen').addEventListener('change', (e) => {
+            state.wordsPerScreen = parseInt(e.target.value, 10);
+            rebuildCaptionScreens();
+        });
+
+        document.getElementById('font-size-slider').addEventListener('input', (e) => {
+            state.fontSize = parseInt(e.target.value, 10);
+            document.getElementById('font-size-val').textContent = `${state.fontSize}px`;
+            renderCanvasFrame(state.currentTime);
+        });
+
+        document.getElementById('pos-y-slider').addEventListener('input', (e) => {
+            state.posYPercent = parseInt(e.target.value, 10);
+            document.getElementById('pos-y-val').textContent = `${state.posYPercent}%`;
+            renderCanvasFrame(state.currentTime);
+        });
+
+        document.getElementById('text-color-picker').addEventListener('input', (e) => {
+            state.textColor = e.target.value;
+            renderCanvasFrame(state.currentTime);
+        });
+
+        document.getElementById('highlight-color-picker').addEventListener('input', (e) => {
+            state.highlightColor = e.target.value;
+            renderCanvasFrame(state.currentTime);
+        });
+
+        // MP3 Background Themes & Custom Image
+        document.querySelectorAll('.bg-theme-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.bgTheme = btn.getAttribute('data-bg');
+                state.customBgImage = null;
+                document.querySelectorAll('.bg-theme-btn').forEach(b => b.classList.remove('ring-2', 'ring-indigo-500'));
+                btn.classList.add('ring-2', 'ring-indigo-500');
+                renderCanvasFrame(state.currentTime);
+            });
+        });
+
+        document.getElementById('bg-image-input').addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const img = new Image();
+            img.onload = () => {
+                state.customBgImage = img;
+                renderCanvasFrame(state.currentTime);
+                showToast('Custom background applied to MP3 canvas.', 'success');
+            };
+            img.src = URL.createObjectURL(file);
+        });
+
+        // Playback Controls
+        document.getElementById('play-pause-btn').addEventListener('click', () => {
+            if (state.isPlaying) stopPlayback();
+            else startPlayback();
+        });
+
+        scrubber.addEventListener('input', (e) => {
+            stopPlayback();
+            const pct = parseFloat(e.target.value) / 100;
+            state.currentTime = pct * state.duration;
+            if (state.mediaType === 'video' || state.mediaType === 'audio') {
+                videoEl.currentTime = state.currentTime;
+            }
+            updateTimeReadout();
+            renderCanvasFrame(state.currentTime);
+        });
+
+        // Download Standalone SRT
+        document.getElementById('download-srt-only-btn').addEventListener('click', () => {
+            if (state.groupedScreens.length === 0) {
+                showToast('No subtitles available to export.', 'warning');
+                return;
+            }
+            const fmt = (sec) => {
+                const h = Math.floor(sec / 3600);
+                const m = Math.floor((sec % 3600) / 60);
+                const s = Math.floor(sec % 60);
+                const ms = Math.round((sec - Math.floor(sec)) * 1000);
+                return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+            };
+            const srt = state.groupedScreens.map((sc, i) =>
+                `${i + 1}\n${fmt(sc.start)} --> ${fmt(sc.end)}\n${sc.words.map(w => w.text).join(' ')}`
+            ).join('\n\n') + '\n';
+
+            const blob = new Blob([srt], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'subtitles.srt';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // Purge All Vault Storage
+        document.getElementById('purge-all-btn').addEventListener('click', async () => {
+            const vids = await getAllVaultVideos();
+            for (const v of vids) await deleteVaultVideo(v.id);
+            renderExportVault();
+            showToast('All exported videos wiped from storage.', 'info');
+        });
+
+        // Boot App
+        window.addEventListener('DOMContentLoaded', async () => {
+            await purgeExpiredVideos();
+            await renderExportVault();
+            updateCanvasDimensions();
+            loadDemoPreset('en');
+        });
+    </script>
+</body>
+</html>
